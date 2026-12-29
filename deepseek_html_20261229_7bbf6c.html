@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VINZZ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: system-ui, -apple-system, Inter, sans-serif; }
+  .fade { animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+</style>
+</head>
+<body class="bg-white text-black">
+
+<!-- NAV -->
+<header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="#/" class="flex items-center gap-2">
+      <img id="navLogo" class="h-8 w-auto" alt="logo" />
+      <span id="navBrand" class="font-extrabold tracking-widest"></span>
+    </a>
+    <nav class="hidden md:flex gap-6 text-sm">
+      <a href="#/shop">Shop</a>
+      <a href="#/about">About</a>
+      <a href="#/contact">Contact</a>
+      <a href="#/admin" class="text-gray-400">Admin</a>
+    </nav>
+    <a href="#/cart" class="relative text-sm">
+      Cart <span id="cartCount" class="absolute -top-2 -right-3 bg-black text-white text-[10px] rounded-full px-1.5 hidden"></span>
+    </a>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main id="app"></main>
+
+<!-- FOOTER -->
+<footer class="bg-black text-white mt-20 py-12">
+  <div class="max-w-6xl mx-auto px-4 grid md:grid-cols-3 gap-8 text-sm">
+    <div>
+      <div id="footBrand" class="font-extrabold tracking-widest text-lg"></div>
+      <p id="footTag" class="text-gray-400 mt-2"></p>
+    </div>
+    <div>
+      <div class="font-semibold mb-2">Contact</div>
+      <p id="footEmail"></p>
+      <p id="footPhone"></p>
+    </div>
+    <div>
+      <div class="font-semibold mb-2">Follow</div>
+      <p id="footIG"></p>
+      <p id="footTT"></p>
+    </div>
+  </div>
+  <div class="text-center text-xs text-gray-500 mt-8">© <span id="year"></span> <span id="footBrand2"></span></div>
+</footer>
+
+<script>
+/* ============================================================
+   ⭐ EDIT EVERYTHING HERE — YOUR SETTINGS + PRODUCTS
+   ============================================================ */
+const DEFAULT_SETTINGS = {
+  brandName: "VINZZ",
+  logoUrl: "data:image/svg+xml;utf8," + encodeURIComponent(`
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' width='400' height='120'>
+      <defs><linearGradient id='g' x1='0' x2='1'>
+        <stop offset='0' stop-color='#111'/><stop offset='1' stop-color='#C8102E'/></linearGradient></defs>
+      <path d='M28 34 L52 86 L76 34 L62 34 L52 62 L42 34 Z' fill='url(#g)'/>
+      <text x='92' y='80' font-family='Inter,Arial,sans-serif' font-weight='800'
+            font-size='58' letter-spacing='4' fill='#111'>VINZZ</text>
+      <rect x='92' y='92' width='196' height='5' rx='2.5' fill='#C8102E'/>
+    </svg>`),
+  currency: "៛",
+  tagline: "Wear the statement.",
+  heroHeadline: "Clothes that speak before you do.",
+  heroSubtext: "Limited drops. Premium fabrics. Designed for people who refuse to blend in.",
+  heroImage: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600",
+  aboutText: "Vinzz was born from a simple idea: what you wear is your first sentence. Streetwear that's sharp, sustainable, and built to last.",
+  email: "hello@vinzz.com",
+  phone: "+855 12 345 678",
+  instagram: "@vinzz",
+  tiktok: "@vinzz",
+  accentColor: "#C8102E",
+  // Payment — EDIT THESE
+  abaName: "Vinzz Clothing",
+  abaNumber: "000 123 456",
+  khqrImage: "", // paste a URL or leave empty
+  whatsappNumber: "85512345678", // no + and no spaces
+};
+
+const DEFAULT_PRODUCTS = [
+  { id:"p1", slug:"oversized-black-tee", name:"Oversized Black Tee",
+    price:159000, salePrice:119000,
+    image:"https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800",
+    description:"Heavyweight 240gsm cotton. Boxy fit. Faded print.",
+    category:"Tees", sizes:["S","M","L","XL"], colors:["Black","White"],
+    inStock:true, featured:true },
+  { id:"p2", slug:"cargo-pants-olive", name:"Cargo Pants — Olive",
+    price:319000,
+    image:"https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800",
+    description:"Relaxed cargo silhouette, water-resistant ripstop, six pockets.",
+    category:"Bottoms", sizes:["S","M","L","XL"], colors:["Olive","Black"],
+    inStock:true, featured:true },
+  { id:"p3", slug:"varsity-jacket", name:"Varsity Jacket",
+    price:519000, salePrice:399000,
+    image:"https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800",
+    description:"Wool blend body, leather sleeves, embroidered V on the chest.",
+    category:"Outerwear", sizes:["M","L","XL"], colors:["Black/Red"],
+    inStock:true, featured:true },
+  { id:"p4", slug:"graphic-hoodie", name:"Graphic Hoodie",
+    price:279000,
+    image:"https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800",
+    description:"400gsm fleece, oversized hood, screen-printed back graphic.",
+    category:"Hoodies", sizes:["S","M","L","XL"], colors:["Black","Grey"],
+    inStock:true, featured:false },
+];
+
+/* ============================================================
+   STORAGE — saves your edits in the browser
+   ============================================================ */
+const LS_KEY = "vinzz-state";
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      return {
+        settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) },
+        products: d.products || DEFAULT_PRODUCTS,
+        cart: d.cart || [],
+      };
+    }
+  } catch (e) {}
+  return { settings: { ...DEFAULT_SETTINGS }, products: [...DEFAULT_PRODUCTS], cart: [] };
+}
+function saveState() {
+  localStorage.setItem(LS_KEY, JSON.stringify({
+    settings: state.settings, products: state.products, cart: state.cart
+  }));
+}
+
+let state = loadState();
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function fmtPrice(n) {
+  const c = state.settings.currency;
+  if (c === "៛" || c.toLowerCase() === "riel")
+    return new Intl.NumberFormat("km-KH").format(Math.round(n)) + "៛";
+  return c + Number(n).toFixed(2);
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => (
+    { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]
+  ));
+}
+function cartCount() { return state.cart.reduce((a, c) => a + c.qty, 0); }
+
+/* ============================================================
+   RENDER — ROUTER
+   ============================================================ */
+function render() {
+  const hash = location.hash.replace(/^#/, "") || "/";
+  const app = document.getElementById("app");
+
+  // update chrome
+  document.getElementById("navLogo").src = state.settings.logoUrl;
+  document.getElementById("navBrand").textContent = state.settings.brandName;
+  document.getElementById("footBrand").textContent = state.settings.brandName;
+  document.getElementById("footBrand2").textContent = state.settings.brandName;
+  document.getElementById("footTag").textContent = state.settings.tagline;
+  document.getElementById("footEmail").textContent = state.settings.email;
+  document.getElementById("footPhone").textContent = state.settings.phone;
+  document.getElementById("footIG").textContent = state.settings.instagram;
+  document.getElementById("footTT").textContent = state.settings.tiktok;
+  document.getElementById("year").textContent = new Date().getFullYear();
+
+  const cc = document.getElementById("cartCount");
+  const n = cartCount();
+  cc.textContent = n; cc.classList.toggle("hidden", n === 0);
+
+  // route
+  if (hash === "/") app.innerHTML = viewHome();
+  else if (hash === "/shop") app.innerHTML = viewShop();
+  else if (hash.startsWith("/product/")) app.innerHTML = viewProduct(hash.split("/product/")[1]);
+  else if (hash === "/cart") app.innerHTML = viewCart();
+  else if (hash === "/checkout") app.innerHTML = viewCheckout();
+  else if (hash === "/about") app.innerHTML = viewAbout();
+  else if (hash === "/contact") app.innerHTML = viewContact();
+  else if (hash === "/admin/login") app.innerHTML = viewLogin();
+  else if (hash === "/admin") app.innerHTML = viewAdmin();
+  else if (hash === "/admin/products") app.innerHTML = viewAdminProducts();
+  else if (hash === "/admin/settings") app.innerHTML = viewAdminSettings();
+  else app.innerHTML = `<div class="p-10 text-center">Not found. <a href="#/" class="underline">Home</a></div>`;
+
+  attachHandlers();
+  window.scrollTo(0, 0);
+}
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+function viewHome() {
+  const s = state.settings;
+  const featured = state.products.filter(p => p.featured).slice(0, 4);
+  return `
+    <section class="relative h-[70vh] flex items-center justify-center text-white"
+             style="background-image:url('${esc(s.heroImage)}');background-size:cover;background-position:center">
+      <div class="absolute inset-0 bg-black/50"></div>
+      <div class="relative text-center px-4 max-w-2xl fade">
+        <h1 class="text-3xl md:text-6xl font-extrabold mb-4">${esc(s.heroHeadline)}</h1>
+        <p class="text-base md:text-xl opacity-90 mb-8">${esc(s.heroSubtext)}</p>
+        <a href="#/shop" class="inline-block px-8 py-3 bg-white text-black font-semibold rounded-full">Shop now</a>
+      </div>
+    </section>
+    <section class="max-w-6xl mx-auto px-4 py-16">
+      <h2 class="text-2xl font-bold mb-8">Featured</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        ${featured.map(cardHTML).join("")}
+      </div>
+    </section>
+    <section class="bg-gray-50 py-16">
+      <div class="max-w-3xl mx-auto text-center px-4">
+        <h2 class="text-2xl font-bold mb-4">About ${esc(s.brandName)}</h2>
+        <p class="text-gray-600">${esc(s.aboutText)}</p>
+      </div>
+    </section>`;
+}
+
+function viewShop() {
+  return `
+    <main class="max-w-6xl mx-auto px-4 py-10">
+      <h1 class="text-3xl font-bold mb-6">Shop</h1>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        ${state.products.map(cardHTML).join("")}
+      </div>
+    </main>`;
+}
+
+function cardHTML(p) {
+  const s = state.settings;
+  return `
+    <a href="#/product/${esc(p.slug)}" class="group block">
+      <div class="aspect-square bg-gray-100 rounded-xl overflow-hidden">
+        <img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition"/>
+      </div>
+      <div class="mt-2 font-medium text-sm">${esc(p.name)}</div>
+      <div class="text-sm">
+        ${p.salePrice
+          ? `<span class="line-through text-gray-400 mr-2">${fmtPrice(p.price)}</span>
+             <span class="font-semibold">${fmtPrice(p.salePrice)}</span>`
+          : fmtPrice(p.price)}
+      </div>
+    </a>`;
+}
+
+function viewProduct(slug) {
+  const p = state.products.find(x => x.slug === slug);
+  if (!p) return `<div class="p-10 text-center">Product not found.</div>`;
+  const price = p.salePrice ?? p.price;
+  return `
+    <main class="max-w-5xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-10 fade">
+      <div class="aspect-square bg-gray-100 rounded-2xl overflow-hidden">
+        <img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-cover"/>
+      </div>
+      <div>
+        <h1 class="text-3xl font-bold">${esc(p.name)}</h1>
+        <div class="mt-2 text-2xl">
+          ${p.salePrice ? `<span class="line-through text-gray-400 mr-3 text-lg">${fmtPrice(p.price)}</span>` : ""}
+          <span class="font-semibold">${fmtPrice(price)}</span>
+        </div>
+        <p class="text-gray-600 mt-4">${esc(p.description)}</p>
+
+        <div class="mt-6">
+          <div class="text-sm font-semibold mb-2">Size</div>
+          <div class="flex flex-wrap gap-2" id="sizeRow">
+            ${p.sizes.map(s => `<button data-size="${esc(s)}" class="size-btn px-4 py-2 border rounded-lg">${esc(s)}</button>`).join("")}
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-sm font-semibold mb-2">Color</div>
+          <div class="flex flex-wrap gap-2" id="colorRow">
+            ${p.colors.map(c => `<button data-color="${esc(c)}" class="color-btn px-4 py-2 border rounded-lg">${esc(c)}</button>`).join("")}
+          </div>
+        </div>
+
+        <button id="addBtn" ${p.inStock ? "" : "disabled"}
+          class="mt-8 w-full py-3 bg-black text-white rounded-lg font-semibold disabled:opacity-40">
+          ${p.inStock ? "Add to cart" : "Out of stock"}
+        </button>
+      </div>
+    </main>`;
+}
+
+function viewCart() {
+  if (state.cart.length === 0)
+    return `<main class="p-10 text-center">
+      <p class="text-gray-500 mb-4">Your cart is empty.</p>
+      <a href="#/shop" class="inline-block px-6 py-2 bg-black text-white rounded-lg">Shop now</a>
+    </main>`;
+
+  const lines = state.cart.map((c, i) => {
+    const p = state.products.find(x => x.id === c.productId);
+    const unit = p?.salePrice ?? p?.price ?? 0;
+    return { ...c, product: p, subtotal: unit * c.qty, idx: i };
+  });
+  const total = lines.reduce((a, l) => a + l.subtotal, 0);
+
+  return `
+    <main class="max-w-3xl mx-auto p-6 fade">
+      <h1 class="text-2xl font-bold mb-6">Your cart</h1>
+      ${lines.map(l => `
+        <div class="flex gap-4 border-b py-4">
+          <img src="${esc(l.product?.image)}" class="w-20 h-20 object-cover rounded-lg"/>
+          <div class="flex-1">
+            <div class="font-medium">${esc(l.product?.name)}</div>
+            <div class="text-xs text-gray-500">${esc(l.size)} / ${esc(l.color)}</div>
+            <div class="flex items-center gap-2 mt-2">
+              <button class="qty-btn border px-2" data-idx="${l.idx}" data-delta="-1">−</button>
+              <span>${l.qty}</span>
+              <button class="qty-btn border px-2" data-idx="${l.idx}" data-delta="1">+</button>
+              <button class="rm-btn text-red-600 text-sm ml-4" data-idx="${l.idx}">Remove</button>
+            </div>
+          </div>
+          <div class="font-semibold">${fmtPrice(l.subtotal)}</div>
+        </div>
+      `).join("")}
+      <div class="mt-6 flex justify-between text-lg font-bold">
+        <span>Total</span><span>${fmtPrice(total)}</span>
+      </div>
+      <a href="#/checkout" class="block mt-6 text-center py-3 bg-black text-white rounded-lg font-semibold">Checkout →</a>
+    </main>`;
+}
+
+function viewCheckout() {
+  if (state.cart.length === 0)
+    return `<main class="p-10 text-center text-gray-500">Cart is empty.</main>`;
+
+  const lines = state.cart.map(c => {
+    const p = state.products.find(x => x.id === c.productId);
+    const unit = p?.salePrice ?? p?.price ?? 0;
+    return { ...c, product: p, subtotal: unit * c.qty };
+  });
+  const total = lines.reduce((a, l) => a + l.subtotal, 0);
+
+  return `
+    <main class="max-w-3xl mx-auto p-6 fade">
+      <h1 class="text-2xl font-bold mb-6">Checkout</h1>
+
+      <div class="border rounded-xl p-4 mb-6">
+        ${lines.map(l => `
+          <div class="flex justify-between text-sm py-1">
+            <span>${esc(l.product?.name)} (${esc(l.size)}/${esc(l.color)}) ×${l.qty}</span>
+            <span>${fmtPrice(l.subtotal)}</span>
+          </div>`).join("")}
+        <div class="border-t mt-2 pt-2 flex justify-between font-bold">
+          <span>Total</span><span>${fmtPrice(total)}</span>
+        </div>
+      </div>
+
+      <div id="ckForm" class="space-y-3">
+        <label class="block"><span class="text-xs uppercase text-gray-500">Name</span>
+          <input id="ckName" class="w-full border rounded-lg px-3 py-2 mt-1"/></label>
+        <label class="block"><span class="text-xs uppercase text-gray-500">Phone</span>
+          <input id="ckPhone" class="w-full border rounded-lg px-3 py-2 mt-1"/></label>
+        <label class="block"><span class="text-xs uppercase text-gray-500">Address</span>
+          <textarea id="ckAddr" rows="2" class="w-full border rounded-lg px-3 py-2 mt-1"></textarea></label>
+        <label class="block"><span class="text-xs uppercase text-gray-500">Note (optional)</span>
+          <input id="ckNote" class="w-full border rounded-lg px-3 py-2 mt-1"/></label>
+      </div>
+
+      <div class="mt-6">
+        <div class="font-semibold mb-2">Choose payment</div>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="payKhqr" class="p-4 rounded-xl border border-black text-left">
+            <div class="font-semibold">KHQR</div>
+            <div class="text-xs text-gray-500">Scan with bank app</div>
+          </button>
+          <button id="payAba" class="p-4 rounded-xl border text-left">
+            <div class="font-semibold">ABA Transfer</div>
+            <div class="text-xs text-gray-500">Manual transfer</div>
+          </button>
+        </div>
+
+        <div id="payBox" class="mt-4 border rounded-xl p-6"></div>
+
+        <button id="confirmBtn" class="mt-4 w-full py-3 bg-black text-white rounded-lg font-semibold">
+          ✅ I've paid — send my order
+        </button>
+      </div>
+    </main>`;
+}
+
+function viewAbout() {
+  return `<main class="max-w-3xl mx-auto px-4 py-16 fade">
+    <h1 class="text-4xl font-extrabold mb-6">About ${esc(state.settings.brandName)}</h1>
+    <p class="text-gray-600 text-lg">${esc(state.settings.aboutText)}</p>
+  </main>`;
+}
+
+function viewContact() {
+  const s = state.settings;
+  return `<main class="max-w-xl mx-auto px-4 py-16 fade">
+    <h1 class="text-3xl font-bold mb-6">Contact</h1>
+    <p class="text-gray-600 mb-6">${esc(s.email)} · ${esc(s.phone)}</p>
+    <form id="contactForm" class="space-y-3">
+      <input id="ctName" placeholder="Your name" class="w-full border rounded-lg px-3 py-2"/>
+      <input id="ctEmail" placeholder="Your email" class="w-full border rounded-lg px-3 py-2"/>
+      <textarea id="ctMsg" placeholder="Message" rows="4" class="w-full border rounded-lg px-3 py-2"></textarea>
+      <button class="w-full py-3 bg-black text-white rounded-lg">Send on WhatsApp</button>
+    </form>
+  </main>`;
+}
+
+/* ============================================================
+   ADMIN
+   ============================================================ */
+function adminLogin() {
+  // simple password — CHANGE THIS in DEFAULT_SETTINGS? No, use fixed
+  // EDIT THIS PASSWORD ↓
+  return "vinzz2025";
+}
+
+function isAdmin() {
+  return sessionStorage.getItem("vinzz_admin") === "1";
+}
+
+function viewLogin() {
+  return `<main class="min-h-[60vh] flex items-center justify-center p-6">
+    <div class="bg-white rounded-2xl shadow border p-8 w-full max-w-sm">
+      <h1 class="text-2xl font-bold mb-1">Admin Login</h1>
+      <p class="text-sm text-gray-500 mb-6">VINZZ control panel</p>
+      <input id="loginPw" type="password" placeholder="Password" class="w-full border rounded-lg px-3 py-2 mb-3"/>
+      <div id="loginErr" class="text-red-600 text-sm mb-2 hidden"></div>
+      <button id="loginBtn" class="w-full py-2 bg-black text-white rounded-lg">Enter</button>
+    </div></main>`;
+}
+
+function viewAdmin() {
+  if (!isAdmin()) { location.hash = "#/admin/login"; return ""; }
+  return `<main class="max-w-5xl mx-auto p-8">
+    <div class="flex justify-between items-center mb-6">
+      <h1 class="text-3xl font-bold">Admin</h1>
+      <button id="logoutBtn" class="text-sm text-gray-500">Logout</button>
+    </div>
+    <div class="grid sm:grid-cols-3 gap-4 mb-10">
+      <a href="#/admin/products" class="p-6 border rounded-xl hover:shadow transition">
+        <div class="text-2xl font-semibold">👕 Products</div>
+        <div class="text-sm text-gray-500 mt-1">${state.products.length} items</div>
+      </a>
+      <a href="#/admin/settings" class="p-6 border rounded-xl hover:shadow transition">
+        <div class="text-2xl font-semibold">⚙️ Settings</div>
+        <div class="text-sm text-gray-500 mt-1">Name, logo, currency</div>
+      </a>
+      <a href="#/" class="p-6 border rounded-xl hover:shadow transition">
+        <div class="text-2xl font-semibold">🏠 View site</div>
+      </a>
+    </div>
+    <div class="border rounded-xl p-6 space-y-4">
+      <h2 class="font-semibold">Backup & restore</h2>
+      <div class="flex flex-wrap gap-3">
+        <button id="exportBtn" class="px-4 py-2 bg-black text-white rounded-lg">⬇️ Export JSON</button>
+        <label class="px-4 py-2 border rounded-lg cursor-pointer">
+          ⬆️ Import JSON <input id="importInput" type="file" accept=".json" class="hidden"/>
+        </label>
+        <button id="resetBtn" class="px-4 py-2 border border-red-300 text-red-600 rounded-lg">Reset all</button>
+      </div>
+      <p class="text-xs text-gray-500">Changes save in this browser only. Export a backup if you switch devices.</p>
+    </div>
+  </main>`;
+}
+
+function viewAdminProducts() {
+  if (!isAdmin()) { location.hash = "#/admin/login"; return ""; }
+  return `<main class="max-w-5xl mx-auto p-8">
+    <div class="flex justify-between items-center mb-6">
+      <h1 class="text-2xl font-bold">Products</h1>
+      <button id="newProductBtn" class="px-4 py-2 bg-black text-white rounded-lg">+ New product</button>
+    </div>
+    <table class="w-full text-sm border">
+      <thead class="bg-gray-50">
+        <tr><th class="p-2 text-left">Name</th><th class="p-2">Price</th><th class="p-2">Sale</th><th class="p-2">Actions</th></tr>
+      </thead>
+      <tbody>
+        ${state.products.map(p => `
+          <tr class="border-t">
+            <td class="p-2">${esc(p.name)}</td>
+            <td class="p-2 text-center">${fmtPrice(p.price)}</td>
+            <td class="p-2 text-center">${p.salePrice ? fmtPrice(p.salePrice) : "—"}</td>
+            <td class="p-2 text-center space-x-2">
+              <button class="edit-prod text-blue-600" data-id="${p.id}">Edit</button>
+              <button class="del-prod text-red-600" data-id="${p.id}">Delete</button>
+            </td>
+          </tr>`).join("")}
+      </tbody>
+    </table>
+    <div id="prodModal"></div>
+  </main>`;
+}
+
+function viewAdminSettings() {
+  if (!isAdmin()) { location.hash = "#/admin/login"; return ""; }
+  const s = state.settings;
+  const f = (label, key, type="text") => `
+    <label class="block">
+      <span class="text-xs uppercase text-gray-500">${label}</span>
+      <input data-skey="${key}" type="${type}" value="${esc(s[key])}" class="w-full border rounded-lg px-3 py-2 mt-1"/>
+    </label>`;
+  const t = (label, key) => `
+    <label class="block">
+      <span class="text-xs uppercase text-gray-500">${label}</span>
+      <textarea data-skey="${key}" rows="3" class="w-full border rounded-lg px-3 py-2 mt-1">${esc(s[key])}</textarea>
+    </label>`;
+  return `<main class="max-w-2xl mx-auto p-8 space-y-4">
+    <h1 class="text-2xl font-bold mb-2">Settings</h1>
+    <p class="text-sm text-gray-500 mb-4">Changes save automatically.</p>
+    ${f("Brand name","brandName")}
+    ${f("Logo URL","logoUrl")}
+    ${f("Currency symbol","currency")}
+    ${f("Accent color","accentColor")}
+    ${f("Tagline","tagline")}
+    ${f("Email","email")}
+    ${f("Phone","phone")}
+    ${f("Instagram","instagram")}
+    ${f("TikTok","tiktok")}
+    ${f("ABA account name","abaName")}
+    ${f("ABA account number","abaNumber")}
+    ${f("KHQR image URL","khqrImage")}
+    ${f("WhatsApp number","whatsappNumber")}
+    ${t("Hero headline","heroHeadline")}
+    ${t("Hero subtext","heroSubtext")}
+    ${t("Hero image URL","heroImage")}
+    ${t("About text","aboutText")}
+  </main>`;
+}
+
+/* ============================================================
+   EVENT HANDLERS
+   ============================================================ */
+let selectedSize = "", selectedColor = "";
+
+function attachHandlers() {
+  // --- product page ---
+  document.querySelectorAll(".size-btn").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".size-btn").forEach(x => x.classList.remove("bg-black","text-white"));
+    b.classList.add("bg-black","text-white"); selectedSize = b.dataset.size;
+  });
+  document.querySelectorAll(".color-btn").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".color-btn").forEach(x => x.classList.remove("bg-black","text-white"));
+    b.classList.add("bg-black","text-white"); selectedColor = b.dataset.color;
+  });
+  const addBtn = document.getElementById("addBtn");
+  if (addBtn) addBtn.onclick = () => {
+    const slug = location.hash.split("/product/")[1];
+    const p = state.products.find(x => x.slug === slug);
+    if (!selectedSize || !selectedColor) return alert("Pick size and color");
+    addToCart(p.id, selectedSize, selectedColor);
+    location.hash = "#/cart";
+  };
+
+  // --- cart page ---
+  document.querySelectorAll(".qty-btn").forEach(b => b.onclick = () => {
+    const i = +b.dataset.idx, d = +b.dataset.delta;
+    state.cart[i].qty = Math.max(1, state.cart[i].qty + d);
+    saveState(); render();
+  });
+  document.querySelectorAll(".rm-btn").forEach(b => b.onclick = () => {
+    state.cart.splice(+b.dataset.idx, 1); saveState(); render();
+  });
+
+  // --- checkout ---
+  const payKhqr = document.getElementById("payKhqr");
+  if (payKhqr) {
+    const paintBox = (method) => {
+      const box = document.getElementById("payBox");
+      const total = state.cart.reduce((a, c) => {
+        const p = state.products.find(x => x.id === c.productId);
+        return a + (p?.salePrice ?? p?.price ?? 0) * c.qty;
+      }, 0);
+      if (method === "khqr") {
+        const khqr = state.settings.khqrImage ||
+          "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" +
+          encodeURIComponent("KHQR|" + state.settings.abaName + "|" + state.settings.abaNumber + "|" + total);
+        box.innerHTML = `
+          <div class="text-center">
+            <p class="text-sm text-gray-600 mb-3">Scan to pay <b>${fmtPrice(total)}</b></p>
+            <img src="${esc(khqr)}" class="mx-auto w-56 h-56 object-contain border rounded-lg"/>
+            <p class="text-xs text-gray-500 mt-3">After paying, tap "I've paid".</p>
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="space-y-2 text-sm">
+            <p>Please transfer to:</p>
+            <p><b>Account name:</b> ${esc(state.settings.abaName)}</p>
+            <p><b>Account number:</b> ${esc(state.settings.abaNumber)}</p>
+            <p><b>Amount:</b> ${fmtPrice(total)}</p>
+          </div>`;
+      }
+    };
+    payKhqr.onclick = () => { paintBox("khqr"); payKhqr.classList.add("border-black"); document.getElementById("payAba").classList.remove("border-black"); };
+    document.getElementById("payAba").onclick = () => { paintBox("aba"); document.getElementById("payAba").classList.add("border-black"); payKhqr.classList.remove("border-black"); };
+    paintBox("khqr");
+
+    document.getElementById("confirmBtn").onclick = () => {
+      const name = document.getElementById("ckName").value.trim();
+      const phone = document.getElementById("ckPhone").value.trim();
+      const addr = document.getElementById("ckAddr").value.trim();
+      const note = document.getElementById("ckNote").value.trim();
+      if (!name || !phone || !addr) return alert("Fill name, phone, address");
+      const lines = state.cart.map(c => {
+        const p = state.products.find(x => x.id === c.productId);
+        const unit = p?.salePrice ?? p?.price ?? 0;
+        return `• ${p?.name} (${c.size}/${c.color}) ×${c.qty} — ${fmtPrice(unit * c.qty)}`;
+      }).join("\n");
+      const total = state.cart.reduce((a, c) => {
+        const p = state.products.find(x => x.id === c.productId);
+        return a + (p?.salePrice ?? p?.price ?? 0) * c.qty;
+      }, 0);
+      const text =
+        `NEW ORDER — ${state.settings.brandName}\n` +
+        `Name: ${name}\nPhone: ${phone}\nAddress: ${addr}\nNote: ${note || "-"}\n\n` +
+        lines + `\n\nTOTAL: ${fmtPrice(total)}`;
+      const wa = "https://
